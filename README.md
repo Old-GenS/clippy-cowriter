@@ -1,8 +1,8 @@
 # Clippy Cowriter
 
-A co-writer and editor for essays, research papers, reports and blog/opinion
-pieces. You write in a page with the co-writer beside you. It asks, suggests,
-drafts and checks. You decide what goes in.
+Someone beside you while you write. Your draft is in the middle, and the
+co-writer in the side panel helps you brainstorm, find sources, cite, check and
+edit. You keep the creative work and decide what goes in.
 
 **Status:** spec only, nothing to run yet.
 

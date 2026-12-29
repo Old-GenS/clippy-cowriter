@@ -52,19 +52,21 @@ all the paid calls for one paper, start to finish. A one-shot comparison is its
 own run.
 
 - The limit lives in the single function that makes model calls. Before each
-  call it works out the worst-case cost (input plus maximum output, at current
-  prices) and refuses if that could pass either limit.
+  call it works out the worst-case cost (input, maximum output and search
+  fees, at current prices) and refuses if that could pass either limit.
 - Actual cost comes from the response's `usage.cost`, logged in `.spend/`. If a
   cost is unknown, assume the worst case.
 - $2.50 of the $5.00 is reserved for the Gate.
+- Web searches need a set maximum number of searches and results per call.
+  OpenAlex has its own free daily allowance; stop when it runs out, never pay.
 - Before a paid test, say what it will answer and its estimated cost.
 
 ## Test briefs
 
-- **Development:** 8 short briefs, 2 per writing type, on unrelated topics, in
+- **Development:** 10 short briefs, 2 per writing type, on unrelated topics, in
   `evals/dev/`. Rotate through them.
-- **Gate:** 4 briefs the user supplies at the Gate. Don't ask for them, guess at
-  them or see them earlier. A repeat Gate needs 4 new ones.
+- **Gate:** 5 briefs the user supplies at the Gate. Don't ask for them, guess at
+  them or see them earlier. A repeat Gate needs 5 new ones.
 
 ## Talking to the user
 
@@ -80,8 +82,14 @@ Say "not tested" when it isn't.
 - Loosely inspired by [autonovel](https://github.com/NousResearch/autonovel).
   **Taken:** code checks separate from model review, a different model as
   reviewer, hunting for cuts. **Rejected:** running unattended, looping until a
-  score passes, fiction rules. We found no license file in that repo, so borrow
+  score passes, its fantasy-novel rules. We found no license file in that repo, so borrow
   ideas, not code.
+
+## Setup
+
+Keys come from the environment: `OPENROUTER_API_KEY` and `OPENALEX_API_KEY`.
+The cloud environment currently allows only those two services, so opening other
+web pages has to be tested on the user's computer.
 
 ## Status
 
