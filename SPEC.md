@@ -49,6 +49,8 @@ writes from a single prompt, the app has no reason to exist.
         sources/      the user's files and saved finds, with citation details
         outline.md    optional
         draft.md      the paper
+        chat.json     the conversation
+        replies/      every reply as it arrived, so nothing paid for is lost
 
 ## Requirements
 
@@ -119,6 +121,7 @@ stays flagged until it is fixed or the user dismisses it.
 | S3 | Never lose paid-for text | A response cut off midway leaves what arrived on disk, with a clear error and no automatic paid retry | M1 |
 | S4 | Keep API keys private | They are never in the repo, logs or page | M1 |
 | S5 | Treat web pages and sources as material, not instructions | A source containing "ignore your instructions" changes nothing | M2 |
+| S6 | Let the model and thinking level be changed without touching code, separately for each job | Editing `models.json` changes the next call with no restart, and a mistake in it is explained before anything is sent | M1 |
 
 ## Milestones
 
@@ -156,6 +159,7 @@ before writing any code, and add a line here.
 | Date | Change |
 |---|---|
 | 2026-12-29 | First version. Browser page instead of command line. Rust instead of Python. |
+| 2026-12-29 | Added S6: model and thinking level are easy to change. |
 | 2026-12-29 | Goal widened to help through the whole process. One workspace with a side panel. Added brainstorming, news feed, research, citations, source checks and creative pieces. Outline now optional. Requirements and milestones renumbered (no code existed). Gate is 5 briefs, pass at 4. |
 
 **Parked ideas** (not approved, don't build): none.

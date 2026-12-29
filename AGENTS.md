@@ -87,13 +87,28 @@ Say "not tested" when it isn't.
 
 ## Setup
 
+`cargo test` runs the free tests. `cargo run` starts the app. Setting
+`OPENROUTER_BASE_URL` points it at a stand-in server for free page tests.
+
 Keys come from the environment: `OPENROUTER_API_KEY` and `OPENALEX_API_KEY`.
 The cloud environment currently allows only those two services, so opening other
 web pages has to be tested on the user's computer.
 
 ## Status
 
-**Current milestone:** M1, not started. No code yet. Project spend: $0.00.
+**Current milestone:** M1, built and waiting for the user to try it. Only they
+mark it done. Project spend so far: $0.0013 (the log in `.spend/` is per machine,
+so add to this figure by hand).
 
-**Not decided yet:** drafting and reviewing models. Choose in M1 from current
-OpenRouter prices, with the user's OK.
+**Models:** Mistral 5 Flash for brainstorming and drafting, the user's choice.
+The reviewing model (M4) isn't chosen.
+
+**Tested for real:** B1, B2, W1, W2, W8, S2, S6, with six OpenRouter calls through
+the page on three practice briefs of different types.
+**Tested only against a stand-in server:** S1 refusals, S3 cut-off replies.
+
+**Noticed, on one brief only, so left alone (hard rule 1):** a drafted scene had
+the lens turning before it was wound.
+
+**Known limits:** the draft shows raw Markdown such as `**bold**`. Section text
+appears only when it's finished.

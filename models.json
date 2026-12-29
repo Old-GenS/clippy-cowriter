@@ -1,0 +1,4 @@
+{
+  "brainstorm": { "model": "mistralai/mistral-5-flash", "thinking": "low", "max_tokens": 3000 },
+  "draft": { "model": "mistralai/mistral-5-flash", "thinking": "low", "max_tokens": 8000 }
+}
