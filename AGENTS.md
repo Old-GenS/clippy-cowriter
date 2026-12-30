@@ -88,7 +88,7 @@ Say "not tested" when it isn't.
 ## Setup
 
 `cargo test` runs the free tests. `cargo run` starts the app. Setting
-`OPENROUTER_BASE_URL` points it at a stand-in server for free page tests.
+`OPENROUTER_BASE_URL` and `OPENALEX_BASE_URL` points it at a stand-in server for free page tests.
 
 Keys come from the environment: `OPENROUTER_API_KEY` and `OPENALEX_API_KEY`.
 The cloud environment currently allows only those two services, so opening other
@@ -96,19 +96,27 @@ web pages has to be tested on the user's computer.
 
 ## Status
 
-**Current milestone:** M1, built and waiting for the user to try it. Only they
-mark it done. Project spend so far: $0.0013 (the log in `.spend/` is per machine,
-so add to this figure by hand).
+**M1:** the user OK'd it on 2026-12-30.
 
-**Models:** Mistral 5 Flash for brainstorming and drafting, the user's choice.
-The reviewing model (M4) isn't chosen.
+**Current milestone:** M2, built and waiting for the user to try it. Only they
+mark it done. Project spend so far: about $0.04 (the log in `.spend/` is per
+machine and misses tests made outside the app, so add to this figure by hand).
 
-**Tested for real:** B1, B2, W1, W2, W8, S2, S6, with six OpenRouter calls through
-the page on three practice briefs of different types.
+**Models:** Mistral 5 Flash for every job so far, the user's choice. The reviewing
+model (M4) isn't chosen.
+
+**M2 tested for real,** on a research paper and a blog post: B3, B4, R1, R2, R4,
+R5, S5 (one injected file, four replies, ignored each time).
+**Tested without paid calls:** R3 and R6 (free code; PDF tried with one simple
+file). **Not tested:** whether result links open, because the cloud blocks them.
 **Tested only against a stand-in server:** S1 refusals, S3 cut-off replies.
 
-**Noticed, on one brief only, so left alone (hard rule 1):** a drafted scene had
-the lens turning before it was wound.
+**Seen on one brief only, so left alone (hard rule 1).** Look for a second case:
+- a drafted scene had the lens turning before it was wound (creative-1)
+- drafts typed "(Author, 2026)" as well as the [@key] marker (research-1; looked
+  for in blog-2 with a style named, not there)
 
-**Known limits:** the draft shows raw Markdown such as `**bold**`. Section text
-appears only when it's finished.
+**Known limits:** the draft and finished copy show raw Markdown. A web source
+keeps only the extract the search returned (up to 3000 characters). Many web
+results show no date or author. Word order in names such as "Garcia Lopez" can't
+be guessed from OpenAlex, so check details.

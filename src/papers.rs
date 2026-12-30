@@ -110,7 +110,7 @@ impl Papers {
     }
 }
 
-fn read(path: &Path) -> Result<String, String> {
+pub fn read(path: &Path) -> Result<String, String> {
     match fs::read_to_string(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(String::new()),
         other => other.map_err(|e| format!("Couldn't read {}: {e}", path.display())),
@@ -118,7 +118,7 @@ fn read(path: &Path) -> Result<String, String> {
 }
 
 /// Writes beside the file and swaps it in, so a crash can't leave half a draft.
-fn write(path: &Path, text: &str) -> Result<(), String> {
+pub fn write(path: &Path, text: &str) -> Result<(), String> {
     let temp = path.with_extension("tmp");
     fs::write(&temp, text)
         .and_then(|_| fs::rename(&temp, path))

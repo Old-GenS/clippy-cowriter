@@ -25,57 +25,115 @@
   #draft { height: 100%; border: 0; border-radius: 0; resize: none; outline: none;
     padding: 36px max(24px, calc(50% - 340px)); font: 18px/1.65 Georgia, serif; }
   aside { min-height: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--side); }
-  details { padding: 8px 14px; border-bottom: 1px solid var(--line); }
-  summary { cursor: pointer; font-weight: 600; }
-  #chat { flex: 1; min-height: 80px; overflow-y: auto; padding: 14px; }
+  [role=tablist] { display: flex; padding: 6px 8px 0; gap: 2px; border-bottom: 1px solid var(--line); }
+  [role=tab] { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 9px; color: var(--quiet); }
+  [role=tab][aria-selected=true] { color: inherit; border-color: var(--accent); }
+  [role=tabpanel] { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  [role=tabpanel][hidden] { display: none; }
+  .fill { flex: 1; resize: none; border: 0; border-radius: 0; background: none; padding: 14px; }
+  .scroll { flex: 1; min-height: 80px; overflow-y: auto; padding: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row input { flex: 1; }
+  input { font: inherit; color: inherit; min-width: 0; width: 100%; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); }
+  h2 { font-size: 14px; margin: 18px 0 8px; }
+  .item { margin-bottom: 16px; overflow-wrap: anywhere; }
+  .item a { color: var(--accent); }
+  .quiet { color: var(--quiet); font-size: 13px; }
+  .tag { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+  .item button { margin: 5px 6px 0 0; font-size: 13px; padding: 3px 9px; }
+  .item form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 8px 0; }
+  .item form label { font-size: 13px; color: var(--quiet); }
+  .item form .wide { grid-column: 1 / -1; }
+  dialog { width: min(760px, 92vw); border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; }
+  dialog textarea { height: 60vh; font: 16px/1.6 Georgia, serif; }
   .msg { margin-bottom: 14px; }
   .who { color: var(--quiet); font-size: 13px; }
   .text { white-space: pre-wrap; overflow-wrap: anywhere; }
   .section .text { font-family: Georgia, serif; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); }
   .msg button { margin: 6px 6px 0 0; font-size: 13px; padding: 3px 9px; }
   .problem { color: var(--bad); }
-  form { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
-  form div { display: flex; gap: 8px; margin-top: 8px; }
-  #empty, #waiting { color: var(--quiet); }
+  #problem { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); }
+  #talk { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+  #talk div { display: flex; gap: 8px; margin-top: 8px; }
+  #empty, .waiting { color: var(--quiet); }
   body:not(.open) :is(main, aside) { visibility: hidden; }
   @media (max-width: 760px) {
     body { height: auto; grid-template: auto 60dvh auto / 1fr; }
     aside { border-left: 0; border-top: 1px solid var(--line); }
-    #chat { max-height: 60dvh; }
+    .scroll { max-height: 60dvh; } .fill { min-height: 40dvh; }
   }
 </style>
 <header>
   <h1>Clippy Cowriter</h1>
   <select id="papers" aria-label="Paper"></select>
   <button id="new">New paper</button>
+  <button id="finish">Finished copy</button>
   <span id="state" role="status"></span>
   <span id="cost"></span>
 </header>
 <main><textarea id="draft" aria-label="Draft" placeholder="Write here, or brainstorm on the right first."></textarea></main>
 <aside>
-  <details id="briefBox" name="side"><summary>Brief</summary>
-    <textarea id="brief" rows="5" aria-label="Brief" placeholder="What is this piece, who is it for, how long, and what do you want to say?"></textarea></details>
-  <details id="notesBox" name="side"><summary>Notes</summary>
-    <textarea id="notes" rows="5" aria-label="Notes" placeholder="Ideas you want to keep. Drafting uses these, not the chat."></textarea></details>
-  <div id="chat"></div>
-  <form>
-    <textarea id="say" rows="3" aria-label="Message" placeholder="Think out loud, or describe a section to draft."></textarea>
-    <div id="waiting" role="status"></div>
-    <p id="problem" class="problem" role="alert" hidden></p>
-    <div><button class="main" id="send" type="button">Brainstorm</button><button id="write" type="button">Draft this section</button></div>
-  </form>
+  <div role="tablist" aria-label="Side panel"></div>
+  <section role="tabpanel" id="p-chat" data-name="Brainstorm">
+    <div id="chat" class="scroll"></div>
+    <form id="talk">
+      <textarea id="say" rows="3" aria-label="Message" placeholder="Think out loud, or describe a section to draft."></textarea>
+      <div class="waiting" id="waiting" role="status"></div>
+      <div><button class="main" id="send" type="button">Brainstorm</button><button id="write" type="button">Draft this section</button></div>
+    </form>
+  </section>
+  <section role="tabpanel" id="p-feed" data-name="Feed" hidden>
+    <div class="scroll">
+      <form class="row" id="feedForm"><input id="topic" aria-label="Topic" placeholder="Topic, in a few words"><button class="main">Load</button></form>
+      <div class="waiting" role="status"></div>
+      <div id="feed"></div>
+    </div>
+  </section>
+  <section role="tabpanel" id="p-sources" data-name="Sources" hidden>
+    <div class="scroll">
+      <form class="row" id="findForm"><input id="query" aria-label="Search" placeholder="Find sources"><select id="place" aria-label="Where to search"><option value="papers">Papers</option><option value="web">Web</option><option value="mine">My sources</option></select><button class="main">Search</button></form>
+      <div class="waiting" role="status"></div>
+      <div id="found"></div>
+      <h2>Saved sources</h2>
+      <div class="row"><button id="addFile">Add a file</button><label class="quiet" for="style">Citation style</label><select id="style"><option value="apa">APA</option><option value="mla">MLA</option><option value="chicago">Chicago (author-date)</option><option value="chicago-notes">Chicago (notes)</option></select></div>
+      <div id="saved"></div>
+      <input type="file" id="file" accept=".pdf,.txt,.md" hidden>
+    </div>
+  </section>
+  <section role="tabpanel" id="p-notes" data-name="Notes" hidden>
+    <textarea id="notes" class="fill" aria-label="Notes" placeholder="Ideas you want to keep. Drafting uses these, not the chat."></textarea>
+  </section>
+  <section role="tabpanel" id="p-brief" data-name="Brief" hidden>
+    <textarea id="brief" class="fill" aria-label="Brief" placeholder="What is this piece, who is it for, how long, and what do you want to say?"></textarea>
+  </section>
+  <p id="problem" class="problem" role="alert" hidden></p>
 </aside>
+<dialog id="done"><h2>Finished copy</h2><p id="missing" class="problem" hidden></p>
+  <textarea id="doneText" readonly aria-label="Finished copy"></textarea>
+  <div class="row"><button class="main" id="copy">Copy</button><button id="close">Close</button></div></dialog>
 <script>
 const $ = id => document.getElementById(id);
 const files = ["brief", "notes", "draft"];
 let name = null;      // the open paper
 let saved = {};       // each file's text as it is on disk
+let sources = [];
 let timer, saving = Promise.resolve(true), busy = false;
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const today = () => { const d = new Date(), two = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
+
+const panels = [...document.querySelectorAll("[role=tabpanel]")];
+function show(id) { for (const p of panels) { p.hidden = p.id !== id; p.tab.setAttribute("aria-selected", p.id === id); } }
+for (const p of panels) {
+  p.tab = el("button", "", p.dataset.name); p.tab.setAttribute("role", "tab"); p.tab.setAttribute("aria-controls", p.id);
+  p.tab.onclick = () => show(p.id); document.querySelector("[role=tablist]").append(p.tab);
+}
+show("p-chat");
 
 async function api(method, path, body) {
   let r;
   try {
-    r = await fetch("/api/papers" + path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body) });
+    r = await fetch("/api/papers" + path, { method, headers: { "content-type": body instanceof File ? "application/octet-stream" : "application/json" }, body: body instanceof File ? body : body && JSON.stringify(body) });
   } catch { throw Error("The app isn't responding. Is it still running?"); }
   const data = await r.json().catch(() => ({ error: "Something went wrong (" + r.status + ")." }));
   if (!r.ok) throw Error(data.error);
@@ -120,7 +178,7 @@ function append(f, text) {
 function showChat(chat) {
   $("chat").replaceChildren();
   if (!chat.length) {
-    const p = document.createElement("p"); p.id = "empty";
+    const p = el("p"); p.id = "empty";
     p.textContent = "Start anywhere: a topic, a half-formed idea, or where you're stuck. Save the ideas you like to your notes, then ask for a section.";
     $("chat").append(p);
   }
@@ -141,7 +199,6 @@ function showChat(chat) {
     else if (!section) button("Save to notes", () => {
       const s = getSelection();
       const picked = s.rangeCount && text.contains(s.anchorNode) && text.contains(s.focusNode) ? s.toString().trim() : "";
-      $("notesBox").open = true;
       return append("notes", picked || m.text);
     });
     $("chat").append(box);
@@ -149,38 +206,172 @@ function showChat(chat) {
   $("chat").scrollTop = $("chat").scrollHeight;
 }
 
-function setBusy(on, label) {
-  busy = on;
-  for (const id of ["send", "write", "papers", "new"]) $(id).disabled = on;
-  $("say").readOnly = on;
-  $("waiting").textContent = on ? label : "";
+// One paid or slow thing at a time. The label shows in every tab that has a place for it.
+async function during(label, act) {
+  if (busy) return;
+  busy = true; complain();
+  const locked = [...document.querySelectorAll("#send, #write, #papers, #new, form.row button, .item button")].filter(b => !b.disabled);
+  for (const b of locked) b.disabled = true;
+  $("say").readOnly = true;
+  for (const w of document.querySelectorAll(".waiting")) w.textContent = label;
+  try { if (await save()) await act(); }
+  catch (e) { complain(e.message); }
+  finally {
+    busy = false; $("say").readOnly = false;
+    for (const b of locked) b.disabled = false;
+    for (const w of document.querySelectorAll(".waiting")) w.textContent = "";
+  }
 }
 
-async function ask(kind) {
-  const text = $("say").value.trim();
-  if (busy) return;
+function ask(kind, text) {
+  text ??= $("say").value.trim();
   if (!text) return complain(kind === "section" ? "Say what the section should do first." : "Type something first.");
-  complain();
-  setBusy(true, kind === "section" ? "Drafting. This can take a minute." : "Thinking…");
-  try {
-    if (!await save()) return;
+  return during(kind === "section" ? "Drafting. This can take a minute." : "Thinking…", async () => {
     const r = await api("POST", path("/ask"), { kind, text });
     if (r.spend) showCost(r.spend);
-    if (r.error) complain(r.error);
-    else { $("say").value = ""; showChat(r.chat); }
-  } catch (e) { complain(e.message); }
-  finally { setBusy(false); }
+    if (r.error) return complain(r.error);
+    if ($("say").value.trim() === text) $("say").value = "";
+    showChat(r.chat);
+  });
 }
 $("send").onclick = () => ask("chat");
 $("write").onclick = () => ask("section");
 
+function link(details) {
+  const web = /^https?:\/\//.test(details.url), a = el(web ? "a" : "strong", "", details.title || "Untitled");
+  if (web) { a.href = details.url; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+  return a;
+}
+const button = (box, label, act) => { const b = el("button", "", label); b.type = "button"; b.onclick = () => act(b); box.append(b); return b; };
+const words = { full: "Full text", summary: "Summary only", details: "Details only" };
+
+function showItem(item, brainstorm) {
+  const box = el("div", "item"), d = item.details;
+  box.append(link(d), el("div", "quiet", [d.authors.map(a => a.family).slice(0, 3).join(", ") + (d.authors.length > 3 ? " and others" : ""), item.from, d.date || "no date shown"].filter(Boolean).join(" · ")));
+  box.append(el("div", "", item.summary || "No summary available."));
+  button(box, "Save as source", async b => {
+    try { complain(); showSaved((await api("POST", path("/sources"), { found: item, today: today() })).sources); b.textContent = "Saved"; b.disabled = true; }
+    catch (e) { complain(e.message); }
+  });
+  if (brainstorm) button(box, "Brainstorm from this", () => {
+    show("p-chat");
+    ask("chat", `I came across this: "${d.title}" (${[item.from, d.date].filter(Boolean).join(", ")}). ${item.summary} What could I do with it in this piece?`);
+  });
+  return box;
+}
+function showFeed(feed) {
+  $("feed").replaceChildren();
+  if (!feed) return $("feed").append(el("p", "quiet", "Loads recent news and papers about your topic. Each load costs about a cent or less."));
+  for (const [title, items] of [["News and articles", feed.news], ["Papers", feed.papers]])
+    $("feed").append(el("h2", "", title), ...(items.length ? items.map(i => showItem(i, true)) : [el("p", "quiet", "Nothing recent found.")]));
+  $("feed").prepend(el("p", "quiet", "Loaded " + feed.loaded));
+}
+function showFound(found) {
+  $("found").replaceChildren();
+  if (!found) return;
+  $("found").append(el("h2", "", `Results for “${found.query}”`), ...(found.items.length ? found.items.map(i => showItem(i)) : [el("p", "quiet", "Nothing found. Try fewer or different words.")]));
+}
+$("feedForm").onsubmit = e => {
+  e.preventDefault(); const topic = $("topic").value.trim();
+  if (!topic) return complain("Type a topic first.");
+  during("Looking for news and papers…", async () => {
+    const r = await api("POST", path("/feed"), { topic, today: today() });
+    showCost(r.spend); if (r.error) complain(r.error);
+    if (r.feed.news.length || r.feed.papers.length || !r.error) showFeed(r.feed);
+  });
+};
+$("findForm").onsubmit = e => {
+  e.preventDefault(); const query = $("query").value.trim(), place = $("place").value;
+  if (!query) return complain("Type what to search for first.");
+  during("Searching…", async () => {
+    const r = await api("POST", path("/find"), { query, place });
+    if (r.spend) showCost(r.spend);
+    if (r.error) return complain(r.error);
+    if (r.found) return showFound(r.found);
+    $("found").replaceChildren(el("h2", "", `In your sources: “${query}”`));
+    if (!r.passages.length) $("found").append(el("p", "quiet", "Nothing found in your saved sources."));
+    for (const p of r.passages) {
+      const box = el("div", "item"); box.append(el("strong", "", p.title), el("div", "", p.text));
+      button(box, "Cite", () => cite(p.key)); $("found").append(box);
+    }
+  });
+};
+
+function cite(key) {
+  const d = $("draft"), at = d.selectionStart, before = d.value.slice(0, at);
+  d.setRangeText((before && !/\s$/.test(before) ? " " : "") + `[@${key}]`, at, d.selectionEnd, "end");
+  save();
+}
+const fields = [["title", "Title"], ["authors", "Authors, one per line: Family, Given. For an organisation, just its name."], ["date", "Date (YYYY-MM-DD, or just the year)"], ["container", "Journal or site"], ["publisher", "Publisher"], ["volume", "Volume"], ["issue", "Issue"], ["pages", "Pages"], ["doi", "DOI"], ["url", "Link"], ["accessed", "Date you saw it"]];
+function showSaved(list) {
+  sources = list;
+  $("saved").replaceChildren();
+  if (!list.length) $("saved").append(el("p", "quiet", "None yet. Save results from the feed or a search, or add your own file."));
+  for (const s of list) {
+    const box = el("div", "item"), d = s.details, about = el("div", "quiet");
+    about.append(el("span", "tag", words[s.have]), " " + [d.authors.map(a => a.family).join(", ") || "no author", d.date || "no date", "@" + s.key].join(" · "));
+    box.append(link(d), about);
+    button(box, "Cite", () => cite(s.key));
+    button(box, "Edit details", b => { const f = box.querySelector("form"); if (f) f.remove(); else b.after(editForm(s)); });
+    if (s.have !== "full") button(box, "Add full text", () => pickFile(s.key));
+    button(box, "Remove", () => confirm(`Remove “${d.title}” from this paper's sources?`) && change("DELETE", s.key));
+    $("saved").append(box);
+  }
+}
+async function change(method, key, body) {
+  try { complain(); showSaved((await api(method, path("/sources/" + encodeURIComponent(key)), body)).sources); } catch (e) { complain(e.message); }
+}
+function editForm(s) {
+  const f = el("form"), kind = el("select");
+  for (const [v, t] of [["article", "Article"], ["book", "Book"], ["web", "Web page"], ["report", "Report"]]) kind.append(new Option(t, v, false, s.details.kind === v));
+  const inputs = { kind };
+  const put = (label, input, wide) => { const l = el("label", wide ? "wide" : "", label); l.append(input); f.append(l); };
+  put("Type", kind, true);
+  for (const [name, label] of fields) {
+    const input = inputs[name] = el(name === "authors" ? "textarea" : "input");
+    input.value = name === "authors" ? s.details.authors.map(a => a.given ? a.family + ", " + a.given : a.family).join("\n") : s.details[name];
+    put(label, input, ["title", "authors", "url", "container"].includes(name));
+  }
+  const ok = el("button", "main", "Save details"); f.append(ok);
+  f.onsubmit = e => {
+    e.preventDefault();
+    const details = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value.trim()]));
+    if (details.date && !/^\d{4}(-\d\d(-\d\d)?)?$/.test(details.date)) return complain("Write the date as YYYY, YYYY-MM or YYYY-MM-DD.");
+    details.authors = details.authors.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf(","); return i < 0 ? { family: l, given: "" } : { family: l.slice(0, i).trim(), given: l.slice(i + 1).trim() }; });
+    change("PUT", s.key, details);
+  };
+  return f;
+}
+let fileFor = null;
+function pickFile(key) { fileFor = key; $("file").value = ""; $("file").click(); }
+$("addFile").onclick = () => pickFile(null);
+$("file").onchange = () => {
+  const file = $("file").files[0]; if (!file) return;
+  const about = new URLSearchParams({ file: file.name, today: today() }); if (fileFor) about.set("to", fileFor);
+  during("Reading the file…", async () => showSaved((await api("POST", path("/upload?" + about), file)).sources));
+};
+$("style").onchange = () => api("PUT", path("/style"), { style: $("style").value }).catch(e => complain(e.message));
+
+$("finish").onclick = async () => {
+  if (!name || !await save()) return;
+  try {
+    const r = await api("GET", path("/finished"));
+    $("doneText").value = r.text; $("missing").hidden = !r.missing.length;
+    $("missing").textContent = "These citations match no saved source, so they're left as they are: " + r.missing.map(k => "@" + k).join(", ");
+    $("copy").textContent = "Copy"; $("done").showModal();
+  } catch (e) { complain(e.message); }
+};
+$("copy").onclick = async () => { await navigator.clipboard.writeText($("doneText").value); $("copy").textContent = "Copied"; };
+$("close").onclick = () => $("done").close();
+
 async function openPaper(next) {
-  const { paper, spend } = await api("GET", "/" + encodeURIComponent(next));
+  const { paper, spend, sources, style, feed, found } = await api("GET", "/" + encodeURIComponent(next));
   name = next;
   for (const f of files) { saved[f] = paper[f]; $(f).value = paper[f]; }
   document.body.classList.add("open");
   $("papers").value = name; localStorage.paper = name;
-  $("briefBox").open = !paper.brief; $("notesBox").open = !!paper.notes;
+  $("topic").value = feed?.topic ?? ""; $("query").value = ""; $("style").value = style;
+  showSaved(sources); showFeed(feed); showFound(found);
   $("state").textContent = "Saved"; $("say").value = "";
   complain(); showChat(paper.chat); showCost(spend);
 }

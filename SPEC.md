@@ -44,12 +44,14 @@ writes from a single prompt, the app has no reason to exist.
 - One folder per paper, in plain files that are readable without the app:
 
       papers/<name>/
-        brief.md      what it is, who it's for, length, citation style
+        brief.md      what it is, who it's for, length
         notes.md      brainstorming and saved ideas
         sources/      the user's files and saved finds, with citation details
         outline.md    optional
         draft.md      the paper
         chat.json     the conversation
+        style.txt     citation style
+        feed.json     the last feed loaded, and found.json the last search
         replies/      every reply as it arrived, so nothing paid for is lost
 
 ## Requirements
@@ -162,4 +164,7 @@ before writing any code, and add a line here.
 | 2026-12-29 | Added S6: model and thinking level are easy to change. |
 | 2026-12-29 | Goal widened to help through the whole process. One workspace with a side panel. Added brainstorming, news feed, research, citations, source checks and creative pieces. Outline now optional. Requirements and milestones renumbered (no code existed). Gate is 5 briefs, pass at 4. |
 
-**Parked ideas** (not approved, don't build): none.
+**Parked ideas** (not approved, don't build):
+
+- Fetch a web page's or open-access paper's full text with one click. For now the
+  user adds the file.

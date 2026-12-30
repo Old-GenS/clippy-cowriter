@@ -17,6 +17,14 @@ use tokio::sync::Mutex;
 pub const PAPER_LIMIT: f64 = 0.50;
 pub const TOTAL_LIMIT: f64 = 5.00;
 
+/// Web search, done by OpenRouter during a call. One search per call, always.
+const SEARCH_ENGINE: &str = "parallel";
+const SEARCH_MODE: &str = "basic";
+const SEARCH_RESULTS: usize = 8;
+const SEARCH_CHARS: usize = 3000;
+/// More than any engine we'd use charges for one search of this size.
+const SEARCH_FEE: f64 = 0.01;
+
 pub struct OpenRouter {
     http: reqwest::Client,
     base: String,
@@ -30,6 +38,14 @@ pub struct Reply {
     pub text: String,
     /// Why the text may be incomplete, if it is.
     pub problem: Option<String>,
+    /// What a web search returned, straight from the search engine.
+    pub pages: Vec<Page>,
+}
+
+pub struct Page {
+    pub url: String,
+    pub title: String,
+    pub text: String,
 }
 
 #[derive(Serialize)]
@@ -106,6 +122,7 @@ impl OpenRouter {
         job: &Job,
         messages: Vec<Value>,
         replies: &Path,
+        web_search: bool,
     ) -> Result<Reply, String> {
         let _turn = self.one_at_a_time.lock().await;
         if self.key.is_empty() {
@@ -116,7 +133,7 @@ impl OpenRouter {
         if job.thinking != Thinking::None && !price.can_think {
             return Err(format!("Not sent. {} has no thinking levels. Set its thinking to \"none\".", job.model));
         }
-        let worst = worst_case(&messages, job.max_tokens, &price);
+        let worst = worst_case(&messages, job.max_tokens, &price, web_search);
         let spend = self.spend(paper)?;
         if spend.paper + worst > PAPER_LIMIT {
             return Err(format!(
@@ -147,6 +164,16 @@ impl OpenRouter {
         });
         if price.can_think {
             body["reasoning"] = json!({"effort": job.thinking.effort()});
+        }
+        if web_search {
+            body["tools"] = json!([{"type": "openrouter:web_search", "parameters": {
+                "engine": SEARCH_ENGINE,
+                "mode": SEARCH_MODE,
+                "max_uses": 1,
+                "max_results": SEARCH_RESULTS,
+                "max_total_results": SEARCH_RESULTS,
+                "max_characters": SEARCH_CHARS,
+            }}]);
         }
         let url = format!("{}/chat/completions", self.base);
         let sent = self.http.post(url).bearer_auth(&self.key).json(&body).send().await;
@@ -195,10 +222,10 @@ impl OpenRouter {
             Some(other) => Some(format!("It stopped early ({other}).")),
             None => Some("The reply was cut off partway.".into()),
         });
-        if stream.text.trim().is_empty() {
+        if stream.text.trim().is_empty() && stream.pages.is_empty() {
             return Err(problem.unwrap_or_else(|| "The model sent back nothing.".into()));
         }
-        Ok(Reply { text: stream.text, problem })
+        Ok(Reply { text: stream.text, problem, pages: stream.pages })
     }
 
     async fn look_up(&self, name: &str) -> Result<Listing, String> {
@@ -235,13 +262,26 @@ impl OpenRouter {
 }
 
 /// A token is at least one byte, so counting bytes can't undercount the input.
-fn worst_case(messages: &[Value], max_tokens: u32, price: &Listing) -> f64 {
+/// A search makes the model run twice, the second time with the results added.
+fn worst_case(messages: &[Value], max_tokens: u32, price: &Listing, web_search: bool) -> f64 {
     let input: usize = messages.iter().map(|m| m["content"].as_str().unwrap_or("").len() + 50).sum();
-    input as f64 * price.input + max_tokens as f64 * price.output + price.request
+    let once = input as f64 * price.input + max_tokens as f64 * price.output + price.request;
+    if !web_search {
+        return once;
+    }
+    // Two tokens a character covers languages where one character is several tokens.
+    2.0 * once + (SEARCH_RESULTS * SEARCH_CHARS * 2) as f64 * price.input + SEARCH_FEE
 }
 
-fn explain(e: &reqwest::Error) -> String {
-    let mut text = e.to_string();
+pub fn explain(e: &reqwest::Error) -> String {
+    // The address can hold a key, so it's never shown.
+    let mut text = match e.is_timeout() {
+        true => "it took too long".to_string(),
+        false => "the connection failed".to_string(),
+    };
+    if let Some(status) = e.status() {
+        text = format!("it answered {status}");
+    }
     let mut source = std::error::Error::source(e);
     while let Some(s) = source {
         text = format!("{text}: {s}");
@@ -257,6 +297,7 @@ struct Stream {
     text: String,
     finish: Option<String>,
     cost: Option<f64>,
+    pages: Vec<Page>,
     error: Option<String>,
     done: bool,
 }
@@ -285,6 +326,13 @@ impl Stream {
             let choice = &event["choices"][0];
             if let Some(text) = choice["delta"]["content"].as_str() {
                 new.push_str(text);
+            }
+            for found in choice["delta"]["annotations"].as_array().into_iter().flatten() {
+                let get = |field: &str| found["url_citation"][field].as_str().unwrap_or("").to_string();
+                let page = Page { url: get("url"), title: get("title"), text: get("content") };
+                if !page.url.is_empty() && !self.pages.iter().any(|p| p.url == page.url) {
+                    self.pages.push(page);
+                }
             }
             if let Some(finish) = choice["finish_reason"].as_str() {
                 self.finish = Some(finish.into());
@@ -343,7 +391,7 @@ mod tests {
     #[tokio::test]
     async fn records_the_cost_openrouter_returned() {
         let (model, dir, _) = fake("cost", GOOD).await;
-        let reply = model.call("a", &job(), hello(), &dir).await.unwrap();
+        let reply = model.call("a", &job(), hello(), &dir, false).await.unwrap();
         assert_eq!(reply.text, "Caf\u{e9} open.");
         assert!(reply.problem.is_none());
         let spend = model.spend("a").unwrap();
@@ -355,11 +403,11 @@ mod tests {
     async fn refuses_before_sending_when_a_paper_could_go_over() {
         let (model, dir, calls) = fake("paper-limit", GOOD).await;
         model.log("1", "a", "m", 0.495, true).unwrap();
-        let error = model.call("a", &job(), hello(), &dir).await.err().unwrap();
+        let error = model.call("a", &job(), hello(), &dir, false).await.err().unwrap();
         assert!(error.starts_with("Not sent."), "{error}");
         assert_eq!(calls.load(Ordering::SeqCst), 0);
         // Another paper still has room.
-        assert!(model.call("b", &job(), hello(), &dir).await.is_ok());
+        assert!(model.call("b", &job(), hello(), &dir, false).await.is_ok());
     }
 
     #[tokio::test]
@@ -368,7 +416,7 @@ mod tests {
         for n in 0..10 {
             model.log(&n.to_string(), &n.to_string(), "m", 0.4995, true).unwrap();
         }
-        let error = model.call("new", &job(), hello(), &dir).await.err().unwrap();
+        let error = model.call("new", &job(), hello(), &dir, false).await.err().unwrap();
         assert!(error.contains("total"), "{error}");
         assert_eq!(calls.load(Ordering::SeqCst), 0);
     }
@@ -378,7 +426,7 @@ mod tests {
         let half = "data: {\"choices\":[{\"delta\":{\"content\":\"Half a thought\"}}]}\n\n";
         let (model, dir, calls) = fake("cut-off", half).await;
         let replies = dir.join("replies");
-        let reply = model.call("a", &job(), hello(), &replies).await.unwrap();
+        let reply = model.call("a", &job(), hello(), &replies, false).await.unwrap();
         assert_eq!(reply.text, "Half a thought");
         assert!(reply.problem.is_some());
         let saved = fs::read_dir(&replies).unwrap().next().unwrap().unwrap().path();
@@ -390,12 +438,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn search_fees_count_towards_the_limit() {
+        let (model, dir, calls) = fake("search-fee", GOOD).await;
+        model.log("1", "a", "m", 0.485, true).unwrap();
+        assert!(model.call("a", &job(), hello(), &dir, true).await.is_err());
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(model.call("a", &job(), hello(), &dir, false).await.is_ok());
+    }
+
+    #[tokio::test]
     async fn a_bad_model_choice_is_refused_before_sending() {
         let (model, dir, calls) = fake("bad-choice", GOOD).await;
         let unknown = Job { model: "nope".into(), ..job() };
         let cannot_think = Job { thinking: Thinking::High, ..job() };
         for bad in [unknown, cannot_think] {
-            assert!(model.call("a", &bad, hello(), &dir).await.err().unwrap().starts_with("Not sent."));
+            assert!(model.call("a", &bad, hello(), &dir, false).await.err().unwrap().starts_with("Not sent."));
         }
         assert_eq!(calls.load(Ordering::SeqCst), 0);
     }
