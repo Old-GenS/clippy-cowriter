@@ -2,6 +2,7 @@
 
 use crate::{
     cite::{Details, Name},
+    keys::{Keys, Service},
     openrouter::{Page, explain},
     sources::{Found, Have},
 };
@@ -11,13 +12,13 @@ use std::{collections::HashMap, time::Duration};
 pub struct OpenAlex {
     http: reqwest::Client,
     base: String,
-    key: String,
+    keys: Keys,
 }
 
 impl OpenAlex {
-    pub fn new(base: &str, key: &str) -> Self {
+    pub fn new(base: &str, keys: Keys) -> Self {
         let http = reqwest::Client::builder().timeout(Duration::from_secs(30)).build().expect("HTTP client");
-        OpenAlex { http, base: base.into(), key: key.into() }
+        OpenAlex { http, base: base.into(), keys }
     }
 
     /// Papers about `query`, most relevant first. `since` is YYYY-MM-DD.
@@ -36,8 +37,9 @@ impl OpenAlex {
         if let Some(since) = since {
             params.push(("filter", format!("from_publication_date:{since}")));
         }
-        if !self.key.is_empty() {
-            params.push(("api_key", self.key.clone()));
+        let key = self.keys.get(Service::OpenAlex)?;
+        if !key.is_empty() {
+            params.push(("api_key", key));
         }
         let url = format!("{}/works", self.base);
         let failed = |e| format!("Paper search failed: {}", explain(&e));

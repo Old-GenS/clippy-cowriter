@@ -45,6 +45,8 @@
   .item form label { font-size: 13px; color: var(--quiet); }
   .item form .wide { grid-column: 1 / -1; }
   dialog { width: min(760px, 92vw); border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: inherit; }
+  dialog a { color: var(--accent); }
+  .key { margin: 16px 0; } .key input { margin: 6px 0 8px; } .key .row span { flex: 1; }
   dialog textarea { height: 60vh; font: 16px/1.6 Georgia, serif; }
   .msg { margin-bottom: 14px; }
   .who { color: var(--quiet); font-size: 13px; }
@@ -68,6 +70,7 @@
   <select id="papers" aria-label="Paper"></select>
   <button id="new">New paper</button>
   <button id="finish">Finished copy</button>
+  <button id="keys">Keys</button>
   <span id="state" role="status"></span>
   <span id="cost"></span>
 </header>
@@ -111,6 +114,14 @@
 <dialog id="done"><h2>Finished copy</h2><p id="missing" class="problem" hidden></p>
   <textarea id="doneText" readonly aria-label="Finished copy"></textarea>
   <div class="row"><button class="main" id="copy">Copy</button><button id="close">Close</button></div></dialog>
+<dialog id="keyBox"><h2>Keys</h2>
+  <p class="quiet">Saved in your own settings folder on this computer, in a plain file only your account can read. Never shown again once saved.</p>
+  <form class="key" data-service="openrouter"><label>OpenRouter, needed for brainstorming, drafting and web search. <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Get one</a>
+    <input type="password" autofocus autocomplete="off" spellcheck="false"></label><div class="row"><span class="quiet"></span><button class="main">Save</button><button type="button">Remove</button></div></form>
+  <form class="key" data-service="openalex"><label>OpenAlex, for paper search. <a href="https://openalex.org/settings/api" target="_blank" rel="noopener noreferrer">Get one free</a>
+    <input type="password" autocomplete="off" spellcheck="false"></label><div class="row"><span class="quiet"></span><button class="main">Save</button><button type="button">Remove</button></div></form>
+  <p id="keyProblem" class="problem" role="alert" hidden></p>
+  <button id="keyClose">Close</button></dialog>
 <script>
 const $ = id => document.getElementById(id);
 const files = ["brief", "notes", "draft"];
@@ -133,7 +144,7 @@ show("p-chat");
 async function api(method, path, body) {
   let r;
   try {
-    r = await fetch("/api/papers" + path, { method, headers: { "content-type": body instanceof File ? "application/octet-stream" : "application/json" }, body: body instanceof File ? body : body && JSON.stringify(body) });
+    r = await fetch(path === "keys" ? "/api/keys" : "/api/papers" + path, { method, headers: { "content-type": body instanceof File ? "application/octet-stream" : "application/json" }, body: body instanceof File ? body : body && JSON.stringify(body) });
   } catch { throw Error("The app isn't responding. Is it still running?"); }
   const data = await r.json().catch(() => ({ error: "Something went wrong (" + r.status + ")." }));
   if (!r.ok) throw Error(data.error);
@@ -392,6 +403,31 @@ $("new").onclick = async () => {
   if (!next) return;
   try { await api("POST", "", { name: next }); await refresh(next); } catch (e) { alert(e.message); }
 };
+const keyForms = [...document.querySelectorAll(".key")];
+const keyWords = { app: "Set", environment: "Set by an environment variable", missing: "Missing" };
+function showKeys(status) {
+  for (const f of keyForms) {
+    const s = status[f.dataset.service];
+    f.querySelector("span").textContent = keyWords[s];
+    f.querySelector("[type=button]").hidden = s !== "app";
+    f.querySelector("input").value = "";
+  }
+  return status;
+}
+for (const f of keyForms) {
+  const set = async key => {
+    $("keyProblem").hidden = true;
+    try { showKeys(await api("PUT", "keys", { service: f.dataset.service, key })); }
+    catch (e) { $("keyProblem").textContent = e.message; $("keyProblem").hidden = false; }
+  };
+  f.onsubmit = e => { e.preventDefault(); const key = f.querySelector("input").value.trim(); if (key) set(key); };
+  f.querySelector("[type=button]").onclick = () => confirm("Remove this saved key?") && set("");
+}
+const openKeys = async () => { try { showKeys(await api("GET", "keys")); $("keyProblem").hidden = true; $("keyBox").showModal(); } catch (e) { complain(e.message); } };
+$("keys").onclick = openKeys;
+$("keyClose").onclick = () => $("keyBox").close();
+$("keyBox").onclose = () => { for (const f of keyForms) f.querySelector("input").value = ""; };
+api("GET", "keys").then(s => { if (s.openrouter === "missing") openKeys(); }).catch(e => complain(e.message));
 refresh(localStorage.paper).catch(e => $("state").textContent = e.message);
 </script>
 </html>

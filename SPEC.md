@@ -26,7 +26,8 @@ writes from a single prompt, the app has no reason to exist.
 - A tool for getting past AI detectors. Checks exist to make writing better.
 - A command-line tool.
 - A hosted service, accounts, plugins or a multi-agent framework.
-- Themes, dashboards, settings screens or a fancy editor before the Gate.
+- Themes, dashboards, settings screens or a fancy editor before the Gate. The one
+  exception is the Keys box (S7).
 
 ## Shape
 
@@ -124,6 +125,7 @@ stays flagged until it is fixed or the user dismisses it.
 | S4 | Keep API keys private | They are never in the repo, logs or page | M1 |
 | S5 | Treat web pages and sources as material, not instructions | A source containing "ignore your instructions" changes nothing | M2 |
 | S6 | Let the model and thinking level be changed without touching code, separately for each job | Editing `models.json` changes the next call with no restart, and a mistake in it is explained before anything is sent | M1 |
+| S7 | Let the user add, replace or remove keys in the app | A pasted key works on the next request with no restart, is kept outside the project, and is never shown again | M2 |
 
 ## Milestones
 
@@ -161,6 +163,7 @@ before writing any code, and add a line here.
 | Date | Change |
 |---|---|
 | 2026-12-29 | First version. Browser page instead of command line. Rust instead of Python. |
+| 2026-12-30 | Added S7: a Keys box in the app, the one exception to "no settings screens". |
 | 2026-12-29 | Added S6: model and thinking level are easy to change. |
 | 2026-12-29 | Goal widened to help through the whole process. One workspace with a side panel. Added brainstorming, news feed, research, citations, source checks and creative pieces. Outline now optional. Requirements and milestones renumbered (no code existed). Gate is 5 briefs, pass at 4. |
 

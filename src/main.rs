@@ -1,4 +1,5 @@
 mod cite;
+mod keys;
 mod openrouter;
 mod papers;
 mod prompts;
@@ -16,6 +17,7 @@ use axum::{
     routing::{get, post, put},
 };
 use cite::Details;
+use keys::{Keys, Service};
 use openrouter::OpenRouter;
 use papers::{Message, Papers};
 use search::OpenAlex;
@@ -30,6 +32,7 @@ struct App {
     papers: Papers,
     openrouter: OpenRouter,
     openalex: OpenAlex,
+    keys: Keys,
 }
 
 impl App {
@@ -58,18 +61,19 @@ impl IntoResponse for Problem {
 
 #[tokio::main]
 async fn main() {
-    let key = env::var("OPENROUTER_API_KEY").unwrap_or_default();
-    let alex_key = env::var("OPENALEX_API_KEY").unwrap_or_default();
+    let keys = Keys::new();
     // These two are only for trying the page against a stand-in server.
     let base = env::var("OPENROUTER_BASE_URL").unwrap_or("https://openrouter.ai/api/v1".into());
     let alex_base = env::var("OPENALEX_BASE_URL").unwrap_or("https://api.openalex.org".into());
     let app = Arc::new(App {
         papers: Papers { root: "papers".into() },
-        openrouter: OpenRouter::new(&base, key.trim(), ".spend/log.jsonl".into()),
-        openalex: OpenAlex::new(&alex_base, alex_key.trim()),
+        openrouter: OpenRouter::new(&base, keys.clone(), ".spend/log.jsonl".into()),
+        openalex: OpenAlex::new(&alex_base, keys.clone()),
+        keys,
     });
     let router = Router::new()
         .route("/", get(|| async { Html(include_str!("page.html")) }))
+        .route("/api/keys", get(key_status).put(set_key))
         .route("/api/papers", get(list).post(create))
         .route("/api/papers/{name}", get(open))
         .route("/api/papers/{name}/ask", post(ask))
@@ -108,6 +112,25 @@ async fn only_this_page(request: Request, next: Next) -> Response {
     } else {
         StatusCode::FORBIDDEN.into_response()
     }
+}
+
+/// Says which keys there are, never what they are.
+async fn key_status(State(app): Shared) -> Answer {
+    Ok(Json(json!({
+        "openrouter": app.keys.status(Service::OpenRouter)?,
+        "openalex": app.keys.status(Service::OpenAlex)?,
+    })))
+}
+
+#[derive(Deserialize)]
+struct SetKey {
+    service: Service,
+    key: String,
+}
+
+async fn set_key(State(app): Shared, Json(new): Json<SetKey>) -> Answer {
+    app.keys.set(new.service, &new.key)?;
+    key_status(State(app)).await
 }
 
 async fn list(State(app): Shared) -> Answer {

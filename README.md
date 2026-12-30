@@ -10,15 +10,15 @@ citations, and copy a finished version in APA, MLA or Chicago. No checks yet.
 
 ## Run it
 
-You need [Rust](https://rustup.rs) and an [OpenRouter key](https://openrouter.ai/keys)
-in the `OPENROUTER_API_KEY` environment variable. From this folder:
+You need [Rust](https://rustup.rs) and an [OpenRouter key](https://openrouter.ai/keys).
+From this folder:
 
     cargo run --release
 
-Paper search also works better with a free [OpenAlex key](https://openalex.org/settings/api)
-in `OPENALEX_API_KEY`.
-
-Then open http://127.0.0.1:4747. Papers are saved as plain files in `papers/`.
+Then open http://127.0.0.1:4747. It asks for your key the first time. A free
+[OpenAlex key](https://openalex.org/settings/api) is worth adding for paper search.
+The **Keys** button changes either one. `OPENROUTER_API_KEY` and `OPENALEX_API_KEY`
+work too, but a key saved in the app wins. Papers are saved as plain files in `papers/`.
 
 ## Citations
 

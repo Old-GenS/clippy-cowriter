@@ -1,7 +1,10 @@
 //! The only place that calls a model, and so the only place that spends money.
 //! It knows nothing about papers or prompts: give it a job and some messages.
 
-use crate::settings::{Job, Thinking};
+use crate::{
+    keys::{Keys, Service},
+    settings::{Job, Thinking},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -28,7 +31,7 @@ const SEARCH_FEE: f64 = 0.01;
 pub struct OpenRouter {
     http: reqwest::Client,
     base: String,
-    key: String,
+    keys: Keys,
     ledger: PathBuf,
     /// Held for a whole call, so two calls can't both fit under the same limit.
     one_at_a_time: Mutex<()>,
@@ -79,7 +82,7 @@ struct Listing {
 }
 
 impl OpenRouter {
-    pub fn new(base: &str, key: &str, ledger: PathBuf) -> Self {
+    pub fn new(base: &str, keys: Keys, ledger: PathBuf) -> Self {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(20))
             // Time without hearing anything. There's no limit on the whole reply.
@@ -89,7 +92,7 @@ impl OpenRouter {
         OpenRouter {
             http,
             base: base.into(),
-            key: key.into(),
+            keys,
             ledger,
             one_at_a_time: Mutex::new(()),
         }
@@ -125,8 +128,9 @@ impl OpenRouter {
         web_search: bool,
     ) -> Result<Reply, String> {
         let _turn = self.one_at_a_time.lock().await;
-        if self.key.is_empty() {
-            return Err("No OpenRouter key. Set OPENROUTER_API_KEY and start the app again.".into());
+        let key = self.keys.get(Service::OpenRouter)?;
+        if key.is_empty() {
+            return Err("There's no OpenRouter key yet. Add one with the Keys button at the top.".into());
         }
 
         let price = self.look_up(&job.model).await?;
@@ -176,7 +180,7 @@ impl OpenRouter {
             }}]);
         }
         let url = format!("{}/chat/completions", self.base);
-        let sent = self.http.post(url).bearer_auth(&self.key).json(&body).send().await;
+        let sent = self.http.post(url).bearer_auth(&key).json(&body).send().await;
         let mut response = match sent {
             Ok(r) => r,
             Err(e) => {
@@ -377,7 +381,7 @@ mod tests {
         tokio::spawn(async move { axum::serve(listener, app).await });
         let dir = std::env::temp_dir().join(format!("cowriter-{test}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        (OpenRouter::new(&base, "test-key", dir.join("spend.jsonl")), dir, calls)
+        (OpenRouter::new(&base, Keys::fixed("test-key"), dir.join("spend.jsonl")), dir, calls)
     }
 
     fn job() -> Job {

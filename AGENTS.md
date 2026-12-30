@@ -90,7 +90,8 @@ Say "not tested" when it isn't.
 `cargo test` runs the free tests. `cargo run` starts the app. Setting
 `OPENROUTER_BASE_URL` and `OPENALEX_BASE_URL` points it at a stand-in server for free page tests.
 
-Keys come from the environment: `OPENROUTER_API_KEY` and `OPENALEX_API_KEY`.
+Keys come from the app's Keys box, or else from the environment:
+`OPENROUTER_API_KEY` and `OPENALEX_API_KEY`.
 The cloud environment currently allows only those two services, so opening other
 web pages has to be tested on the user's computer.
 
@@ -107,8 +108,8 @@ model (M4) isn't chosen.
 
 **M2 tested for real,** on a research paper and a blog post: B3, B4, R1, R2, R4,
 R5, S5 (one injected file, four replies, ignored each time).
-**Tested without paid calls:** R3 and R6 (free code; PDF tried with one simple
-file). **Not tested:** whether result links open, because the cloud blocks them.
+**Tested without paid calls:** R3, R6 and S7 (free code; PDF tried with one
+simple file; keys on Linux only). **Not tested:** whether result links open, because the cloud blocks them.
 **Tested only against a stand-in server:** S1 refusals, S3 cut-off replies.
 
 **Seen on one brief only, so left alone (hard rule 1).** Look for a second case:
